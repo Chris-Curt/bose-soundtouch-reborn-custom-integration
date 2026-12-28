@@ -27,7 +27,23 @@ class STRCoordinator(DataUpdateCoordinator[dict]):
 
     async def _async_update_data(self) -> dict:
         try:
-            return await self.client.snapshot()
+            entry = self.entry
+            old = self.client.port
+            candidate, version, identity = await self.client.discover(
+                entry.data.get("device_id", ""), entry.title.removeprefix("STR ") or entry.data[CONF_HOST]
+            )
+            data = await candidate.snapshot(version)
+            if old != candidate.port or entry.data.get("device_id") != identity:
+                self.hass.config_entries.async_update_entry(
+                    entry, data={**entry.data, CONF_PORT: candidate.port, "device_id": identity}
+                )
+            if old != candidate.port:
+                # Keep the original client and command lock for existing entities.
+                self.client.port = candidate.port
+                self.client.base = candidate.base
+                _LOGGER.warning("%s: verified API port changed from %s to %s",
+                                entry.title, old, candidate.port)
+            return {**data, "api_port": candidate.port}
         except STRApiError as exc:
             raise UpdateFailed(str(exc)) from exc
 

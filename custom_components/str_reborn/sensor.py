@@ -1,6 +1,8 @@
 """Station, current title and ST-Reborn version sensors."""
 from homeassistant.components.sensor import SensorEntity
 
+from homeassistant.const import EntityCategory
+
 from .entity import STREntity
 from .playback import resolve_station
 
@@ -9,12 +11,16 @@ class STRSensor(STREntity, SensorEntity):
     def __init__(self, coordinator, key, name, icon):
         super().__init__(coordinator, key)
         self.key = key
+        if key == "api_port":
+            self._attr_entity_category = EntityCategory.DIAGNOSTIC
         self._attr_name = name
         self._attr_icon = icon
 
     @property
     def native_value(self):
         data = self.coordinator.data
+        if self.key == "api_port":
+            return data.get("api_port")
         status = data.get("status", {})
         if self.key == "version":
             return data.get("version", {}).get("version")
@@ -56,6 +62,7 @@ class STRSensor(STREntity, SensorEntity):
 async def async_setup_entry(hass, entry, async_add_entities):
     c = hass.data["str_reborn"][entry.entry_id]
     async_add_entities([
+        STRSensor(c, "api_port", "API-Port", "mdi:lan-connect"),
         STRSensor(c, "station", "Sender", "mdi:radio-tower"),
         STRSensor(c, "track", "Aktueller Titel", "mdi:music-note"),
         STRSensor(c, "version", "ST-Reborn-Version", "mdi:information-outline"),

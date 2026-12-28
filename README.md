@@ -4,16 +4,22 @@
 
 ## Status
 
-- Integration version: **0.1.1 (experimental)**
+- Integration version: **0.1.2 (experimental)**
 - Developed for ST-Reborn-compatible Bose SoundTouch speakers. Compatibility depends on device model, ST-Reborn firmware, and Home Assistant version.
 - **Experimental community integration:** validate updates with your own hardware and software versions before deploying broadly.
 - Temporary local API timeouts can occur when a speaker is offline or unreachable. Monitor connectivity and logs when evaluating reliability.
 
 ## Installation
 
-Copy `custom_components/str_reborn/` into the target HA config directory, restart Home Assistant, then add **SoundTouch Reborn** via Settings → Devices & Services → Add Integration. Supply each speaker's local IP address. The flow probes ports 17008 and 8888 if no port is specified.
+Copy `custom_components/str_reborn/` into the target HA config directory, restart Home Assistant, then add **SoundTouch Reborn** via Settings → Devices & Services → Add Integration. Supply each speaker's local IP address. Leave the port blank to try 17008 and then 8888. If you enter a port, the integration tries it first and then checks the standard ports as needed.
 
 For Marketplace/HACS installation, add this repository as a **custom integration** and install it through the store. Alternatively, copy the folder manually. This source tree follows the standard `custom_components/<domain>` layout.
+
+## Automatic port recovery
+
+After updating, restart Home Assistant and keep your existing entries. If the saved endpoint stops responding at startup or during polling, the integration checks the other standard ports on the same host. It saves the working port and logs the switch. Check **API-Port** under the device's diagnostic entities to see which port is active.
+
+The integration reads `deviceID` from `/api/agent/version` and requires it to match the saved ID. Older entries have no saved ID. On the first successful connection they learn it from the configured endpoint. If that first connection needs a different port, the speaker's `friendlyName` must match the entry title without the leading `STR `. If you renamed the entry, check this name before retrying. A name match alone cannot uniquely identify a device.
 
 ## Features
 

@@ -1,6 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.1.2 – automatic port recovery
+- Retry the standard ST-Reborn ports during setup and polling, keeping existing entity IDs.
+- Remember the verified port and speaker ID. Check the speaker name on the first fallback for legacy entries.
+- Expose the active API port as a diagnostic sensor and log port changes.
+- Check for duplicate speakers during setup.
+- Add a dashboard card example with 12 presets and a screenshot.
 - Replace installation-specific documentation and test fixtures with neutral examples.
 
 ## 0.1.1 – experimental

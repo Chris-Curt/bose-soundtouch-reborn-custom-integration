@@ -6,6 +6,7 @@ from typing import Any
 
 from aiohttp import ClientError, ClientSession, ClientTimeout
 
+from .const import DEFAULT_PORTS
 from .playback import parse_now_playing
 
 
@@ -42,8 +43,8 @@ class STRClient:
                 if not raw.strip():
                     return {}
                 raise STRApiError(f"Unexpected non-JSON response for {path}")
-        except (TimeoutError, ClientError) as exc:
-            raise STRApiError(f"Cannot reach {self.base}: {exc}") from exc
+        except (TimeoutError, ClientError, ValueError) as exc:
+            raise STRApiError(f"Cannot reach {self.base}: {type(exc).__name__} {exc}") from exc
 
     async def version(self) -> dict:
         result = await self.request("GET", "/api/agent/version")
@@ -51,9 +52,30 @@ class STRClient:
             raise STRApiError("Device did not return a valid ST-Reborn version")
         return result
 
-    async def snapshot(self) -> dict:
+    async def discover(self, expected_id: str = "", legacy_name: str = ""):
+        """Probe without redirecting commands to an unverified endpoint."""
+        failures = []
+        for port in dict.fromkeys((self.port, *DEFAULT_PORTS)):
+            candidate = self if port == self.port else STRClient(self.session, self.host, port)
+            try:
+                info = await candidate.version()
+            except STRApiError as exc:
+                failures.append(f"{port}: {exc}")
+                continue
+            identity = str(info.get("deviceID") or "").strip().upper()
+            if not identity or (expected_id and identity != expected_id.upper()):
+                failures.append(f"{port}: missing or mismatched device ID")
+                continue
+            if not expected_id and legacy_name and port != self.port:
+                if info.get("friendlyName") != legacy_name:
+                    failures.append(f"{port}: unverified legacy speaker name")
+                    continue
+            return candidate, info, identity
+        raise STRApiError("No verified ST-Reborn endpoint. " + " | ".join(failures))
+
+    async def snapshot(self, version=None) -> dict:
         # Version probe acts as protocol validation; optional endpoints can fail independently.
-        version = await self.version()
+        version = version or await self.version()
         async def attempt(path: str):
             try:
                 return await self.request("GET", path)
