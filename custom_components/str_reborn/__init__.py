@@ -12,11 +12,12 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.helpers import config_validation as cv
+from .settings import SpeakerSettings
 from .api import STRApiError, STRClient
 from .const import DOMAIN, SCAN_INTERVAL_SECONDS
 
 _LOGGER = logging.getLogger(__name__)
-PLATFORMS = [Platform.MEDIA_PLAYER, Platform.BUTTON, Platform.SENSOR]
+PLATFORMS = [Platform.MEDIA_PLAYER, Platform.BUTTON, Platform.SENSOR, Platform.SELECT]
 
 
 class STRCoordinator(DataUpdateCoordinator[dict]):
@@ -77,6 +78,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     client = STRClient(async_get_clientsession(hass), entry.data[CONF_HOST], entry.data[CONF_PORT])
     coordinator = STRCoordinator(hass, client, entry)
     await coordinator.async_config_entry_first_refresh()
+    coordinator.audio_settings = SpeakerSettings(hass, coordinator)
+    await coordinator.audio_settings.async_refresh()
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = coordinator
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True

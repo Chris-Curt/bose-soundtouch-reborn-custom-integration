@@ -18,3 +18,29 @@ jobs:
           python -c 'import json,pathlib; [json.loads(p.read_text()) for p in pathlib.Path("custom_components/str_reborn").rglob("*.json")]'
       - name: Run parser tests
         run: python -m unittest discover -s tests -v
+  publish-013:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Release 0.1.3: add speaker settings and readback sensors'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Publish the tested 0.1.3 release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release create 0.1.3 --target "$GITHUB_SHA" --title "SoundTouch Reborn 0.1.3" --notes-file - <<'NOTES'
+          **Neue Einstellungen für jeden Lautsprecher**
+          
+          - Bassabsenkung von 0 bis −9, je nach Modell.
+          - Startlautstärke von 1 bis 50 oder AUS.
+          - Höchstlautstärke von 1 bis 99 oder AUS für unbegrenzte Lautstärke.
+          - Drei Sensoren zeigen die gespeicherten Werte an. Änderungen werden direkt geprüft.
+          
+          Nach dem Update Home Assistant neu starten. Bestehende Geräte und Presets bleiben erhalten.
+          
+          **English**
+          
+          Each speaker now has dropdowns for bass reduction (0 to −9), start volume (1–50 or off) and maximum volume (1–99 or off). Three sensors show the saved values. Restart Home Assistant after updating. Existing devices and presets are preserved.
+          NOTES

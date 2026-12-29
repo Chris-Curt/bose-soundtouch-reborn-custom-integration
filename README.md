@@ -4,7 +4,7 @@
 
 ## Status
 
-- Integration version: **0.1.2 (experimental)**
+- Integration version: **0.1.3 (experimental)**
 - Developed for ST-Reborn-compatible Bose SoundTouch speakers. Compatibility depends on device model, ST-Reborn firmware, and Home Assistant version.
 - **Experimental community integration:** validate updates with your own hardware and software versions before deploying broadly.
 - Temporary local API timeouts can occur when a speaker is offline or unreachable. Monitor connectivity and logs when evaluating reliability.
@@ -29,6 +29,18 @@ The integration reads `deviceID` from `/api/agent/version` and requires it to ma
 - Button to refresh status.
 - Service `str_reborn.announce` with native **speaker dropdown** (config-entry selector), text or HTTP(S) audio URL, language and volume.
 - Local polling of the speaker API; Home Assistant does not require the original Bose cloud.
+
+### Speaker settings
+
+Open the speaker in **Settings → Devices & services → SoundTouch Reborn**. Each dropdown under **Configuration** has a matching sensor showing the value reported by the speaker. Changes are saved on the speaker and apply to all controllers.
+
+| Setting | Options | Effect |
+| --- | --- | --- |
+| Bassabsenkung | 0 to −9 | 0 leaves bass unchanged. Negative values reduce bass. Available steps depend on the speaker. |
+| Startlautstärke | AUS, 1–50 | Sets the level when playback starts after power-on. AUS disables the preset level. |
+| Höchstlautstärke | 1–99, AUS | Limits volume. AUS removes the limit. A reported value of 100 also displays as AUS. |
+
+The integration reads settings at startup, every five minutes and after a change. Reading settings does not overwrite existing values. A start volume above 50 is shown by the sensor but cannot be selected in the dropdown.
 
 ### Example: announcement
 

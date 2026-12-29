@@ -3,6 +3,7 @@ from homeassistant.components.sensor import SensorEntity
 
 from homeassistant.const import EntityCategory
 
+from .settings import SETTINGS, SettingBase
 from .entity import STREntity
 from .playback import resolve_station
 
@@ -59,9 +60,18 @@ class STRSensor(STREntity, SensorEntity):
         return {}
 
 
+class SettingDisplay(SettingBase, SensorEntity):
+    """Show the confirmed speaker setting."""
+
+    @property
+    def native_value(self):
+        return self.display_value
+
+
 async def async_setup_entry(hass, entry, async_add_entities):
     c = hass.data["str_reborn"][entry.entry_id]
     async_add_entities([
+        *(SettingDisplay(c.audio_settings, key) for key in SETTINGS),
         STRSensor(c, "api_port", "API-Port", "mdi:lan-connect"),
         STRSensor(c, "station", "Sender", "mdi:radio-tower"),
         STRSensor(c, "track", "Aktueller Titel", "mdi:music-note"),
